@@ -1,0 +1,118 @@
+datatransforms:  # 
+  train: [RandomRotate_KPST, KPSCoordNorm_KPST, RandomScaleAndTranslate_KPST, ChromaticAutoContrast, RandomDropFeature, NumpyChromaticNormalize]
+  val: [KPSCoordNorm_KPST, NumpyChromaticNormalize] 
+  test: [KPSCoordNorm_KPST, PointsToTensor, NumpyChromaticNormalize] 
+  kwargs:
+    angle: [0.3, 0.3, 0.1]
+    scale: [0.75, 1.25]
+    shift: [0.2, 0.2, 0.2]            # assume that kps-space is smaller than r=[0.4, 0.4, 0.4]
+    color_mean: [0.46259782, 0.46253258, 0.46253258]    # better than not add
+    color_std: [0.693565, 0.6852543, 0.68061745]        
+    feature_drop: 0.2
+
+dataset:
+  common:
+    NAME: KPST_HOI4D_Unit
+    data_root: /root/ljx/unified_flow/full_bg                         # /cache0/ycb/kpst/HOI4D_KPST_V2     # ../HOI4D_KPST_V2 
+    processed_root: /root/ljx/unified_flow/full_bg                     # ../HOI4D_KPST_V2_processed
+    # data_root: /home/ljx/文档/work/general_flow/process_data/debug_data
+    # processed_root: /home/ljx/文档/work/general_flow/process_data/debug_data
+    voxel_size: 0.02       # default_voxel=0.02, only utilized when larger than 0.01
+    unit_r: 0.8
+    aug_cluster: [0.7, 0.3, 0.0]    # random, nearest, none
+    balance_n_cluster: 4
+    balance_temperature: 1.0
+    choose_class: null
+  train:
+    split: train
+    voxel_max: 4096     # max point num
+    n_query: 128        # how many query point for each training epoch
+    aug_hand_mask_probe: [0.5, 0.2, 0.3]   # without, full, random-mask (with hand_radius)
+    aug_hand_mask_radius: 0.12
+    eval_with_hand: null
+  val:
+    split: val
+    voxel_max: 4096     # use unified points_num with fps preprocess.
+    n_query: 512
+    eval_with_hand: False
+  test:
+    split: test 
+    voxel_max: 4096
+    n_query: 512
+    eval_with_hand: False
+
+# debug_subset: True
+# debug_train_samples: 256
+# debug_val_samples: 256
+# debug_test_samples: 256
+# debug_val_same_as_train: True
+# debug_subset_seed: 0
+# debug_num_workers: 0
+
+
+batch_size: 128
+val_batch_size: 256
+
+dataloader:
+  num_workers: 6
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 2
+
+
+inference_num: 5
+# ---------------------------------------------------------------------------- #
+# Training cfgs
+
+# optimizer:
+#   NAME: 'adam'
+
+
+
+optimizer:
+ NAME: 'adamw'  # better than adam
+ weight_decay: 1.0e-4 # better than 0.5
+
+# lr_scheduler:
+lr: 0.001
+min_lr: null
+
+# ------------------------------- Scheduler ---------------------------------- #
+sched: cosine
+warmup_epochs: 10
+
+# optimizer:
+#   NAME: 'adamw'
+#   weight_decay: 1.0e-4
+
+# lr: 3.0e-4
+# min_lr: 1.0e-6
+
+# sched: cosine
+# warmup_epochs: 2
+
+
+
+# ---------------------------------------------------------------------------- #
+epoch: 0
+epochs: 3000
+val_freq: 20       # only when epoch % save_epochs_div = 0, we conduct validation & save. 
+val_save: 1       # after how many epochs do we begin to validation & save.
+
+
+grad_norm_clip: 10
+
+# ---------------------------------------------------------------------------- #
+# io and misc
+# ---------------------------------------------------------------------------- #
+
+
+wandb:
+  project: General-Flow
+
+
+
+# conda install -c nvidia cuda-toolkit=11.8
+# export CUDA_HOME=$CONDA_PREFIX
+# export PATH=$CUDA_HOME/bin:$PATH
+# export LD_LIBRARY_PATH=$CUDA_HOME/lib:$CUDA_HOME/lib64:$LD_LIBRARY_PATH

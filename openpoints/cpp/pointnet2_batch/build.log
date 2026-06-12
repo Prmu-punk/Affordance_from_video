@@ -1,0 +1,276 @@
+running build_ext
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/utils/cpp_extension.py:414: UserWarning: The detected CUDA version (12.9) has a minor version mismatch with the version that was used to compile PyTorch (12.1). Most likely this shouldn't be a problem.
+  warnings.warn(CUDA_MISMATCH_WARN.format(cuda_str_version, torch.version.cuda))
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/utils/cpp_extension.py:424: UserWarning: There are no /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-c++ version bounds defined for CUDA version 12.9
+  warnings.warn(f'There are no {compiler_name} version bounds defined for CUDA version {cuda_str_version}')
+Emitting ninja build file /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/build.ninja...
+Compiling objects...
+Allowing ninja to set a default number of workers... (overridable by setting the environment variable MAX_JOBS=N)
+[1/9] /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-c++ -MMD -MF /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/interpolate.o.d -Wno-unused-result -Wsign-compare -DNDEBUG -fwrapv -O2 -Wall -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -fPIC -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/interpolate.o -g -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -std=c++17
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp: In function 'void three_nn_wrapper_fast(int, int, int, at::Tensor, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:22:54: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   22 |     const float *unknown = unknown_tensor.data<float>();
+      |                            ~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/function_hook.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/cpp_hook.h:2,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/variable.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/jit/api/module.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/input-archive.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/archive.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/tensor.h:3,
+                 from /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:8:
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:23:50: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   23 |     const float *known = known_tensor.data<float>();
+      |                          ~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:24:44: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   24 |     float *dist2 = dist2_tensor.data<float>();
+      |                    ~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:25:36: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   25 |     int *idx = idx_tensor.data<int>();
+      |                ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp: In function 'void three_interpolate_wrapper_fast(int, int, int, int, at::Tensor, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:37:52: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   37 |     const float *points = points_tensor.data<float>();
+      |                           ~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:38:52: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   38 |     const float *weight = weight_tensor.data<float>();
+      |                           ~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:39:40: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   39 |     float *out = out_tensor.data<float>();
+      |                  ~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:40:42: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   40 |     const int *idx = idx_tensor.data<int>();
+      |                      ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp: In function 'void three_interpolate_grad_wrapper_fast(int, int, int, int, at::Tensor, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:51:56: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   51 |     const float *grad_out = grad_out_tensor.data<float>();
+      |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:52:52: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   52 |     const float *weight = weight_tensor.data<float>();
+      |                           ~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:53:56: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   53 |     float *grad_points = grad_points_tensor.data<float>();
+      |                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate.cpp:54:42: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   54 |     const int *idx = idx_tensor.data<int>();
+      |                      ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+[2/9] /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-c++ -MMD -MF /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/group_points.o.d -Wno-unused-result -Wsign-compare -DNDEBUG -fwrapv -O2 -Wall -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -fPIC -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/group_points.o -g -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -std=c++17
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp: In function 'int group_points_grad_wrapper_fast(int, int, int, int, int, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp:17:56: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   17 |     float *grad_points = grad_points_tensor.data<float>();
+      |                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/function_hook.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/cpp_hook.h:2,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/variable.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/jit/api/module.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/input-archive.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/archive.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/tensor.h:3,
+                 from /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp:7:
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp:18:42: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   18 |     const int *idx = idx_tensor.data<int>();
+      |                      ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp:19:56: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   19 |     const float *grad_out = grad_out_tensor.data<float>();
+      |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp: In function 'int group_points_wrapper_fast(int, int, int, int, int, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp:29:52: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   29 |     const float *points = points_tensor.data<float>();
+      |                           ~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp:30:42: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   30 |     const int *idx = idx_tensor.data<int>();
+      |                      ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points.cpp:31:40: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   31 |     float *out = out_tensor.data<float>();
+      |                  ~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+[3/9] /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-c++ -MMD -MF /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/sampling.o.d -Wno-unused-result -Wsign-compare -DNDEBUG -fwrapv -O2 -Wall -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -fPIC -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/sampling.o -g -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -std=c++17
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp: In function 'int gather_points_wrapper_fast(int, int, int, int, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:18:52: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   18 |     const float *points = points_tensor.data<float>();
+      |                           ~~~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/function_hook.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/cpp_hook.h:2,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/variable.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/jit/api/module.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/input-archive.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/archive.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/tensor.h:3,
+                 from /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:8:
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:19:42: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   19 |     const int *idx = idx_tensor.data<int>();
+      |                      ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:20:40: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   20 |     float *out = out_tensor.data<float>();
+      |                  ~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp: In function 'int gather_points_grad_wrapper_fast(int, int, int, int, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:30:56: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   30 |     const float *grad_out = grad_out_tensor.data<float>();
+      |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:31:42: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   31 |     const int *idx = idx_tensor.data<int>();
+      |                      ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:32:56: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   32 |     float *grad_points = grad_points_tensor.data<float>();
+      |                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp: In function 'int furthest_point_sampling_wrapper(int, int, int, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:42:52: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   42 |     const float *points = points_tensor.data<float>();
+      |                           ~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:43:42: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   43 |     float *temp = temp_tensor.data<float>();
+      |                   ~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling.cpp:44:36: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   44 |     int *idx = idx_tensor.data<int>();
+      |                ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+[4/9] /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-c++ -MMD -MF /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/ball_query.o.d -Wno-unused-result -Wsign-compare -DNDEBUG -fwrapv -O2 -Wall -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -fPIC -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/ball_query.o -g -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -std=c++17
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp: In function 'int ball_query_wrapper_fast(int, int, int, float, int, at::Tensor, at::Tensor, at::Tensor)':
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:15:22: warning: 'at::DeprecatedTypeProperties& at::Tensor::type() const' is deprecated: Tensor.type() is deprecated. Instead use Tensor.options(), which in many cases (e.g. in a constructor) is a drop-in replacement. If you were using data from type(), that is now available from Tensor itself, so instead of tensor.type().scalar_type(), use tensor.scalar_type() instead and instead of tensor.type().backend() use tensor.device(). [-Wdeprecated-declarations]
+   15 |           if (!x.type().is_cuda()) { \
+      |                      ^
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:26:24: note: in expansion of macro 'CHECK_CUDA'
+   26 | #define CHECK_INPUT(x) CHECK_CUDA(x);CHECK_CONTIGUOUS(x)
+      |                        ^~~~~~~~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:31:5: note: in expansion of macro 'CHECK_INPUT'
+   31 |     CHECK_INPUT(new_xyz_tensor);
+      |     ^~~~~~~~~~~
+In file included from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/Tensor.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/function_hook.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/cpp_hook.h:2,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/autograd/variable.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/jit/api/module.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/input-archive.h:6,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/archive.h:3,
+                 from /home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include/torch/serialize/tensor.h:3,
+                 from /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:8:
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:225:30: note: declared here
+  225 |   DeprecatedTypeProperties & type() const {
+      |                              ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:15:22: warning: 'at::DeprecatedTypeProperties& at::Tensor::type() const' is deprecated: Tensor.type() is deprecated. Instead use Tensor.options(), which in many cases (e.g. in a constructor) is a drop-in replacement. If you were using data from type(), that is now available from Tensor itself, so instead of tensor.type().scalar_type(), use tensor.scalar_type() instead and instead of tensor.type().backend() use tensor.device(). [-Wdeprecated-declarations]
+   15 |           if (!x.type().is_cuda()) { \
+      |                      ^
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:26:24: note: in expansion of macro 'CHECK_CUDA'
+   26 | #define CHECK_INPUT(x) CHECK_CUDA(x);CHECK_CONTIGUOUS(x)
+      |                        ^~~~~~~~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:32:5: note: in expansion of macro 'CHECK_INPUT'
+   32 |     CHECK_INPUT(xyz_tensor);
+      |     ^~~~~~~~~~~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:225:30: note: declared here
+  225 |   DeprecatedTypeProperties & type() const {
+      |                              ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:33:54: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   33 |     const float *new_xyz = new_xyz_tensor.data<float>();
+      |                            ~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:34:46: warning: 'T* at::Tensor::data() const [with T = float]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   34 |     const float *xyz = xyz_tensor.data<float>();
+      |                        ~~~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+/boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query.cpp:35:36: warning: 'T* at::Tensor::data() const [with T = int]' is deprecated: Tensor.data<T>() is deprecated. Please use Tensor.data_ptr<T>() instead. [-Wdeprecated-declarations]
+   35 |     int *idx = idx_tensor.data<int>();
+      |                ~~~~~~~~~~~~~~~~~~~~^~
+/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/ATen/core/TensorBody.h:247:7: note: declared here
+  247 |   T * data() const {
+      |       ^~~~
+[5/9] /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-c++ -MMD -MF /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/pointnet2_api.o.d -Wno-unused-result -Wsign-compare -DNDEBUG -fwrapv -O2 -Wall -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -fPIC -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -fPIC -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/pointnet2_api.cpp -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/pointnet2_api.o -g -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -std=c++17
+[6/9] /home/ljx/miniconda3/envs/gflow/bin/nvcc  -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/sampling_gpu.cu -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/sampling_gpu.o -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -O2 -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -gencode=arch=compute_90,code=compute_90 -gencode=arch=compute_90,code=sm_90 -ccbin /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-cc -std=c++17
+nvcc warning : incompatible redefinition for option 'compiler-bindir', the last value of this option was used
+[7/9] /home/ljx/miniconda3/envs/gflow/bin/nvcc  -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/interpolate_gpu.cu -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/interpolate_gpu.o -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -O2 -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -gencode=arch=compute_90,code=compute_90 -gencode=arch=compute_90,code=sm_90 -ccbin /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-cc -std=c++17
+nvcc warning : incompatible redefinition for option 'compiler-bindir', the last value of this option was used
+[8/9] /home/ljx/miniconda3/envs/gflow/bin/nvcc  -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/ball_query_gpu.cu -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/ball_query_gpu.o -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -O2 -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -gencode=arch=compute_90,code=compute_90 -gencode=arch=compute_90,code=sm_90 -ccbin /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-cc -std=c++17
+nvcc warning : incompatible redefinition for option 'compiler-bindir', the last value of this option was used
+[9/9] /home/ljx/miniconda3/envs/gflow/bin/nvcc  -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/torch/csrc/api/include -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/TH -I/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/include/THC -I/home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/include/python3.9 -c -c /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/src/group_points_gpu.cu -o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/group_points_gpu.o -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -O2 -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=pointnet2_batch_cuda -D_GLIBCXX_USE_CXX11_ABI=0 -gencode=arch=compute_90,code=compute_90 -gencode=arch=compute_90,code=sm_90 -ccbin /home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-cc -std=c++17
+nvcc warning : incompatible redefinition for option 'compiler-bindir', the last value of this option was used
+creating build/lib.linux-x86_64-3.9
+/home/ljx/miniconda3/envs/gflow/bin/x86_64-conda-linux-gnu-c++ -shared -Wl,--allow-shlib-undefined -Wl,-rpath,/home/ljx/miniconda3/envs/gflow/lib -Wl,-rpath-link,/home/ljx/miniconda3/envs/gflow/lib -L/home/ljx/miniconda3/envs/gflow/lib -Wl,--allow-shlib-undefined -Wl,-rpath,/home/ljx/miniconda3/envs/gflow/lib -Wl,-rpath-link,/home/ljx/miniconda3/envs/gflow/lib -L/home/ljx/miniconda3/envs/gflow/lib -Wl,-O2 -Wl,--sort-common -Wl,--as-needed -Wl,-z,relro -Wl,-z,now -Wl,--disable-new-dtags -Wl,--gc-sections -Wl,--allow-shlib-undefined -Wl,-rpath,/home/ljx/miniconda3/envs/gflow/lib -Wl,-rpath-link,/home/ljx/miniconda3/envs/gflow/lib -L/home/ljx/miniconda3/envs/gflow/lib -L/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/lib -L/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/lib/stubs -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/ljx/miniconda3/envs/gflow/include -I/home/ljx/miniconda3/envs/gflow/targets/x86_64-linux/include /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/ball_query.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/ball_query_gpu.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/group_points.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/group_points_gpu.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/interpolate.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/interpolate_gpu.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/pointnet2_api.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/sampling.o /boot/ljx_work/general_flow/openpoints/cpp/pointnet2_batch/build/temp.linux-x86_64-3.9/src/sampling_gpu.o -L/home/ljx/miniconda3/envs/gflow/lib/python3.9/site-packages/torch/lib -L/home/ljx/miniconda3/envs/gflow/lib -lc10 -ltorch -ltorch_cpu -ltorch_python -lcudart -lc10_cuda -ltorch_cuda -o build/lib.linux-x86_64-3.9/pointnet2_batch_cuda.cpython-39-x86_64-linux-gnu.so
