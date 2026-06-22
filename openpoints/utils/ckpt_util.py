@@ -8,6 +8,26 @@ import torch
 import torch.nn as nn
 
 
+def _atomic_torch_save(obj, path):
+    tmp_path = f"{path}.tmp.{os.getpid()}"
+    try:
+        torch.save(obj, tmp_path)
+        os.replace(tmp_path, path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+def _atomic_copyfile(src, dst):
+    tmp_path = f"{dst}.tmp.{os.getpid()}"
+    try:
+        shutil.copyfile(src, tmp_path)
+        os.replace(tmp_path, dst)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
 # ================ model related ==================
 def cal_model_parm_nums(model):
     total = sum([param.nelement() for param in model.parameters()])
@@ -75,18 +95,18 @@ def save_checkpoint(cfg, model, epoch, optimizer=None, scheduler=None,
     if additioanl_dict is not None:
         save_dict.update(additioanl_dict)
 
-    torch.save(save_dict, current_pretrained_path)
+    _atomic_torch_save(save_dict, current_pretrained_path)
 
     if cfg.save_freq > 0 and epoch % cfg.save_freq == 0:
         milestone_ckpt_name = f'{save_name}_E{epoch}.pth'
         milestone_pretrained_path = os.path.join(cfg.ckpt_dir, milestone_ckpt_name)
-        shutil.copyfile(current_pretrained_path, milestone_pretrained_path)
+        _atomic_copyfile(current_pretrained_path, milestone_pretrained_path)
         logging.info("Saved in {}".format(milestone_pretrained_path))
 
     if is_best:
         best_ckpt_name = f'ckpt_best_{save_name}.pth' if save_name else 'ckpt_best.pth'
         best_pretrained_path = os.path.join(cfg.ckpt_dir, best_ckpt_name)
-        shutil.copyfile(current_pretrained_path, best_pretrained_path)
+        _atomic_copyfile(current_pretrained_path, best_pretrained_path)
         logging.info("Found the best model and saved in {}".format(best_pretrained_path))
 
 

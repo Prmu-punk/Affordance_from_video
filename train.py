@@ -116,6 +116,33 @@ def load_checkpoint_to_model(model, ckpt_path, strict=False, map_location="cpu")
     return ckpt  # 后面要用来恢复 epoch/optimizer 等
 
 
+@torch.no_grad()
+def load_ema_state(ema, ckpt):
+    if ema is None:
+        return
+    if not isinstance(ckpt, dict) or ckpt.get("ema", None) is None:
+        for _, param, shadow in ema._entries:
+            shadow.copy_(param.detach())
+        logging.info("[resume] EMA state not found; reset EMA from resumed model")
+        return
+
+    ema_state = ckpt["ema"]
+    loaded = 0
+    missing = []
+    for key, param, shadow in ema._entries:
+        value = ema_state.get(key, None)
+        if value is None:
+            missing.append(key)
+            shadow.copy_(param.detach())
+            continue
+        shadow.copy_(value.to(device=shadow.device, dtype=shadow.dtype))
+        loaded += 1
+
+    logging.info(f"[resume] loaded EMA state: {loaded}/{len(ema.shadow)} tensors")
+    if missing and len(missing) < 20:
+        logging.info(f"[resume] EMA missing keys: {missing}")
+
+
 @torch.inference_mode()
 def compute_val_loss(model, loader, device, max_batches=10):
     model.eval()
@@ -214,7 +241,7 @@ def main_train(gpu, cfg, profile=False):
 
 
     ckpt_path = cfg.get("load_path", None) or cfg.get("pretrained_path", None)
-    if ckpt_path:
+    if ckpt_path and cfg.mode != "resume":
         resume_ckpt = load_checkpoint_to_model(
             model,
             ckpt_path,
@@ -301,6 +328,16 @@ def main_train(gpu, cfg, profile=False):
     optimizer = build_optimizer_from_cfg(model, lr=cfg.lr, **cfg.optimizer)
     scheduler = build_scheduler_from_cfg(cfg, optimizer)
 
+    if cfg.mode == "resume":
+        assert ckpt_path is not None, "mode=resume requires load_path or pretrained_path"
+        resume_checkpoint(cfg, model, optimizer, scheduler, pretrained_path=ckpt_path)
+        resume_ckpt = torch.load(ckpt_path, map_location="cpu")
+        load_ema_state(ema, resume_ckpt)
+    elif ckpt_path:
+        logging.info(f"[resume] initialized model weights only from: {ckpt_path}")
+    else:
+        logging.info("Training from scratch")
+
 
 
     # scheduler = None
@@ -352,12 +389,6 @@ def main_train(gpu, cfg, profile=False):
     cfg.traj_length = traj_length
     cfg.num_points = num_points
     
-    # (TODO) loading pretrain weight
-    if cfg.pretrained_path is not None:
-        pass
-    else:
-        logging.info('Training from scratch')
-
     ######################################### Train #########################################
     
     # pdb.set_trace()
@@ -485,11 +516,17 @@ def main_train(gpu, cfg, profile=False):
         if cfg.sched_on_epoch:
             scheduler.step(epoch)
         if (cfg.rank == 0) and (has_val is True):
+            save_extra = {'best_val_ade': best_val_ade}
+            if ema is not None:
+                save_extra['ema'] = {k: v.detach().cpu() for k, v in ema.shadow.items()}
             save_checkpoint(cfg, model, epoch, optimizer, scheduler,
-                            additioanl_dict={'best_val_ade': best_val_ade},
+                            additioanl_dict=save_extra,
                             is_best=is_best
                             )
-            
+
+    if cfg.distributed:
+        dist.barrier()
+
     ######################################### Test #########################################
 
     # test the best validataion model

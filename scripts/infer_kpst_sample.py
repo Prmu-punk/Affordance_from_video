@@ -1,4 +1,5 @@
 import argparse
+from contextlib import nullcontext
 import os
 import pickle
 import sys
@@ -10,9 +11,10 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from openpoints.dataset import build_dataloader_from_cfg
+from openpoints.dataset import build_dataset_from_cfg
 from openpoints.models import build_model_from_cfg
 from openpoints.utils import EasyConfig
+from openpoints.transforms import build_transforms_from_cfg
 from util import enable_fast_fp32
 
 
@@ -50,6 +52,33 @@ def _to_device(batch, device):
     return out
 
 
+def _build_dataset(cfg, split):
+    if split not in cfg.datatransforms and split in ["val", "test"]:
+        trans_split = "val"
+    else:
+        trans_split = split
+
+    transform = build_transforms_from_cfg(trans_split, cfg.datatransforms)
+
+    if split not in cfg.dataset and split in ["val", "test"]:
+        dataset_split = "test" if split == "val" else "val"
+    else:
+        dataset_split = split
+
+    split_cfg = cfg.dataset.get(dataset_split, EasyConfig())
+    if split_cfg.get("split", None) is None:
+        split_cfg.split = split
+    split_cfg.transform = transform
+    return build_dataset_from_cfg(cfg.dataset.common, split_cfg)
+
+
+def _autocast(enabled, device):
+    if not enabled or device.type != "cuda":
+        return nullcontext()
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    return torch.autocast(device_type="cuda", dtype=dtype)
+
+
 def _restore_rgb(x, cfg):
     rgb = x[:, :3].detach().cpu().numpy()
     kwargs = cfg.datatransforms.get("kwargs", {})
@@ -73,32 +102,26 @@ def main():
     parser.add_argument("--split", default="val", choices=["train", "val", "test"])
     parser.add_argument("--idx", type=int, default=0)
     parser.add_argument("--num_sample", type=int, default=5, help="M: number of stochastic trajectory samples")
+    parser.add_argument("--inference_steps", type=int, default=None, help="DDIM steps; defaults to checkpoint config")
+    parser.add_argument("--amp", action="store_true", help="Run inference under CUDA autocast")
     parser.add_argument("--out_dir", default="results/vis_kpst_sample")
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
 
     cfg = EasyConfig()
     cfg.load(args.cfg, recursive=True)
-    cfg.dataloader.num_workers = 0
     cfg.inference_num = args.num_sample
 
     device = torch.device(args.device)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA is not available. Run this on a GPU node or pass --device cpu if your ops support it.")
 
-    loader = build_dataloader_from_cfg(
-        batch_size=1,
-        dataset_cfg=cfg.dataset,
-        dataloader_cfg=cfg.dataloader,
-        datatransforms_cfg=cfg.datatransforms,
-        split=args.split,
-        distributed=False,
-    )
+    dataset = _build_dataset(cfg, args.split)
 
-    if args.idx < 0 or args.idx >= len(loader.dataset):
-        raise IndexError(f"--idx must be in [0, {len(loader.dataset) - 1}], got {args.idx}")
+    if args.idx < 0 or args.idx >= len(dataset):
+        raise IndexError(f"--idx must be in [0, {len(dataset) - 1}], got {args.idx}")
 
-    sample = loader.dataset[args.idx]
+    sample = dataset[args.idx]
     batch = torch.utils.data.default_collate([sample])
     batch = _to_device(batch, device)
 
@@ -114,8 +137,15 @@ def main():
     dtraj = batch["dtraj"]
     query = dtraj[:, :, 0, :].contiguous()
 
-    with torch.inference_mode():
-        pred_future = model.inference(pos, feat, text_feat, query, num_sample=args.num_sample)
+    with torch.inference_mode(), _autocast(args.amp, device):
+        pred_future = model.inference(
+            pos,
+            feat,
+            text_feat,
+            query,
+            num_sample=args.num_sample,
+            num_inference_steps=args.inference_steps,
+        )
 
     # model.inference returns (B, Q, M, L, 3). vis_exec expects (M, Q, T, 3)
     pred_future = pred_future[0].permute(1, 0, 2, 3).detach().cpu().numpy()
@@ -145,7 +175,7 @@ def main():
         "ade_per_sample": ade_per_sample.astype(np.float32),
         "split": args.split,
         "idx": args.idx,
-        "metadata": loader.dataset.metadata[args.idx],
+        "metadata": dataset.metadata[args.idx],
     }
     with open(out_path, "wb") as f:
         pickle.dump(result, f)

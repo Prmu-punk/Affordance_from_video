@@ -111,7 +111,7 @@ class BaseKPST(nn.Module):
     @torch.inference_mode()
     def inference(self, pos, feat, text_feat, query, num_sample=10,
                 pack=None, teacher_forcing: bool = False, tf_t: None = None,
-                deterministic: bool = True):
+                deterministic: bool = True, num_inference_steps=None):
         if self.training:
             raise RuntimeError("model needs to be in eval mode for inference")
 
@@ -152,7 +152,10 @@ class BaseKPST(nn.Module):
         context_m = context_m.reshape(num_sample * n_b, n_q, -1)
 
         if not teacher_forcing:
-            pred_delta = self.cvae.inference(context_m)  # (M*B,Q,L,3)
+            pred_delta = self.cvae.inference(
+                context_m,
+                num_inference_steps=num_inference_steps or self.cvae.timesteps,
+            )  # (M*B,Q,L,3)
         else:
             pack_m = {}
             for k, v in pack.items():
@@ -581,6 +584,11 @@ class ScaleTrajDiffusion(nn.Module):
         """
         return: pred_traj (B,Q,traj_length,3) which is directly the delta vectors (scale*step)
         """
+        if num_inference_steps is None:
+            num_inference_steps = self.timesteps
+        if num_inference_steps < 2:
+            raise ValueError(f"num_inference_steps must be >= 2, got {num_inference_steps}")
+
         B, Q = context.shape[:2]
         N = B * Q
         cond = context.reshape(N, -1)

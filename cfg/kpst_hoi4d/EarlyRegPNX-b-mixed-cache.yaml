@@ -1,0 +1,87 @@
+model:
+  NAME: ScaleKPST
+  traj_mixed_up: 0
+  loss_args:
+    a_weight: 1.0       # weight of accumulative loss for sstep prediction.
+    s_weight: 25.0      # weight of scale loss for vae.  
+    k_weight: 0.9       # weight of KL loss for vae. clip_fusion
+  clip_align_args:
+    fusion: 'late'
+    hidden_dim: [256, 64]
+    aligned_width: 6
+    act: 'elu'
+    norm: 'bn'
+    dropout: 0
+  encoder_args:
+    NAME: PointNextEncoder
+    in_channels: 6
+  # encoder_args:
+    # NAME: PTv3Encoder
+    # in_channels: 6          # 你 BaseKPST 里 early fusion 会自动 + aligned_width，所以最终会是 12
+    # grid_size: 1e-3         # 重点：必须足够小，保证 N+Q 不被 voxel 合并
+
+    # 下面这些 PTv3 参数：你可以先用默认，不写也行
+    # enable_flash: False     # 先关掉，避免 flash-attn 环境问题
+
+
+    blocks: [1, 2, 3, 2, 2]
+    strides: [1, 4, 4, 4, 4]  
+    sa_layers: 1 
+    sa_use_res: False 
+    width: 32
+    expansion: 4
+    radius: 0.05
+    nsample: 32
+    aggr_args:
+      feature_type: 'dp_fj'
+      reduction: 'max'
+    group_args:
+      NAME: 'ballquery'
+      normalize_dp: True
+    conv_args:
+      order: conv-norm-act
+    act_args:
+      act: 'relu'
+    norm_args:
+      norm: 'bn'
+  decoder_args:
+    NAME: PointNextDecoder
+  # decoder_args:
+  #   NAME: PTv3IdentityDecoder
+
+  cvae_args:
+    NAME: ScaleTrajDiffusion
+    traj_length: 3
+    timesteps: 50
+    hidden: 512
+    depth: 4
+    dropout: 0.0
+    scale_method: TLN
+
+    # z_scale: 1.0
+    # vae_args:
+    #   NAME: ScaleRegVAE
+    #   n_layer_in: 2            # input_dim  ---> latend_dim  (>=1)  [number of activation]
+    #   n_layer_out: 2           # latent_dim ---> hidden_dim  (>=1)
+    #   n_layer_pred: 2          # hidden_dim ---> output_dim  (>=0)
+    #   hidden_dim: 512 
+    #   latent_dim: 16
+    
+
+    # NAME: ScaleTrajDiffusion
+    # traj_length: 3
+    # timesteps: 100          # 仅用于 time embedding token 数量，100/50都行
+    # t_dim: 128
+    # dropout: 0.0
+    # scale_method: TLN
+    # u_weight: 1.0
+    # clip_u: [-8.0, 8.0]
+    # clip_sstep_tanh: false
+
+dataset:
+  common:
+    NAME: KPST_HOI4D_MixedCache
+
+load_path: null
+pretrained_path: null
+resume: false

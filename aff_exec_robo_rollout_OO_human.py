@@ -15,7 +15,7 @@ import camera as camera_client
 from inference import load_model
 from openpoints.dataset.data_util import crop_pc
 from openpoints.transforms import build_transforms_from_cfg
-from util import enable_fast_fp32, load_easyconfig_from_yaml, save_pickle
+from util import cuda_autocast, enable_fast_fp32, load_easyconfig_from_yaml, nearest_indices, save_pickle
 
 enable_fast_fp32()
 
@@ -550,6 +550,7 @@ class KPSTExecutor(object):
             "tokenizer": CLIPTokenizer.from_pretrained("openai/clip-vit-base-patch32"),
             "model": CLIPModel.from_pretrained("openai/clip-vit-base-patch32"),
         }
+        self.clip_model["model"].eval()
         print("Finish Loading CLIP Model.")
 
         args.not_load = False
@@ -582,7 +583,8 @@ class KPSTExecutor(object):
             text_desc = " ".join(desc.split("_"))
             self.desc = text_desc
             inputs = self.clip_model["tokenizer"](text_desc, padding=True, return_tensors="pt")
-            text_features = self.clip_model["model"].get_text_features(**inputs)
+            with torch.inference_mode():
+                text_features = self.clip_model["model"].get_text_features(**inputs)
             self.desc_feat = text_features.detach().cpu().numpy().reshape(-1)
             np.save(cache_path, self.desc_feat)
         else:
@@ -1033,7 +1035,7 @@ class KPSTExecutor(object):
         kps = kps[idx]
         dist = dist[idx]
         if kps.shape[0] > kps_max:
-            keep = np.argsort(dist)[:kps_max]
+            keep = nearest_indices(dist, kps_max)
             kps = kps[keep]
             dist = dist[keep]
         if kps.shape[0] == 0:
@@ -1066,12 +1068,12 @@ class KPSTExecutor(object):
             local_dist = dist[idx]
 
             if local_pts.shape[0] == 0:
-                nearest_idx = np.argsort(dist)[: max(1, count)]
+                nearest_idx = nearest_indices(dist, max(1, count))
                 local_pts = pts[nearest_idx]
                 local_dist = dist[nearest_idx]
 
             if local_pts.shape[0] > count:
-                keep = np.argsort(local_dist)[:count]
+                keep = nearest_indices(local_dist, count)
                 local_pts = local_pts[keep]
                 local_dist = local_dist[keep]
 
@@ -1106,13 +1108,14 @@ class KPSTExecutor(object):
         query = query_np.unsqueeze(0).to(self.device).float()
         text_feat = text_feat.unsqueeze(0).to(self.device).float()
 
-        traj_prediction = self.kpst_model.inference(
-            pos,
-            feat,
-            text_feat,
-            query,
-            num_sample=inference_num,
-        ).squeeze(0)
+        with cuda_autocast(self.cfg.get("use_amp", True), self.device):
+            traj_prediction = self.kpst_model.inference(
+                pos,
+                feat,
+                text_feat,
+                query,
+                num_sample=inference_num,
+            ).squeeze(0)
         traj_prediction = traj_prediction.transpose(0, 1)
         qry = query.unsqueeze(-2).expand(traj_prediction.shape[0], -1, -1, -1)
         kpst = torch.cat([qry, traj_prediction], -2)

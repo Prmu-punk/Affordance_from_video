@@ -911,3 +911,228 @@ class KPST_HOI4D_Unit(Dataset):
 
 
         return data
+
+
+MIXED_CACHE_ROOTS = (
+    "/root/ljx/unified_flow/full_bg",
+    "/mnt/luye/postprocess_GT",
+)
+
+
+def _load_mixed_cache_roots(split, unit_r, voxel_size, voxel_max,
+                            balance_n_cluster, balance_temperature,
+                            scale_method, load_normals=False):
+    metadata = []
+    dtraj_list = []
+    part_list = []
+    balance_idx_list = []
+    data = []
+    clip_feats = []
+    normal_list = []
+    sstep_list = []
+    scale_list = []
+
+    for root in MIXED_CACHE_ROOTS:
+        traj_fp = os.path.join(root, f"kpst_hoi4d_{split}_traj.pkl")
+        balance_fp = os.path.join(root, f"kpst_hoi4d_{split}_traj_balance_{balance_n_cluster}_{balance_temperature}.pkl")
+        data_fp = os.path.join(root, f"kpst_hoi4d_{split}_data_unit_{unit_r}_{voxel_size}_{voxel_max}.pkl")
+        text_fp = os.path.join(root, f"kpst_hoi4d_{split}_text.npy")
+
+        for fp in (traj_fp, balance_fp, data_fp, text_fp):
+            if not os.path.exists(fp):
+                raise FileNotFoundError(fp)
+
+        traj_pkl = load_pickle(traj_fp)
+        root_metadata = traj_pkl.get("metadata")
+        if root_metadata is None:
+            with open(os.path.join(root, "metadata.json"), "r") as fp:
+                root_metadata = json.load(fp)[split]
+        root_dtraj = traj_pkl["dtraj"]
+        root_part = traj_pkl["part"]
+        root_balance = load_pickle(balance_fp)
+        with open(data_fp, "rb") as fp:
+            root_data = pickle.load(fp)
+        root_text = np.load(text_fp, allow_pickle=True)
+
+        expected_len = len(root_metadata)
+        lengths = [len(root_dtraj), len(root_part), len(root_balance), len(root_data), len(root_text)]
+        if any(length != expected_len for length in lengths):
+            raise ValueError(f"Mixed cache length mismatch in {root} split={split}: "
+                             f"metadata={expected_len}, lengths={lengths}")
+
+        metadata.extend(root_metadata)
+        dtraj_list.extend(root_dtraj)
+        part_list.extend(root_part)
+        balance_idx_list.extend(root_balance)
+        data.extend(root_data)
+        clip_feats.append(root_text)
+
+        if load_normals:
+            normal_fp = os.path.join(root, f"kpst_hoi4d_{split}_data_unit_{unit_r}_{voxel_size}_{voxel_max}_normal_k30.pkl")
+            if not os.path.exists(normal_fp):
+                raise FileNotFoundError(normal_fp)
+            with open(normal_fp, "rb") as fp:
+                root_normals = pickle.load(fp)
+            if len(root_normals) != expected_len:
+                raise ValueError(f"Normal cache length mismatch in {root} split={split}: "
+                                 f"metadata={expected_len}, normals={len(root_normals)}")
+            normal_list.extend(root_normals)
+
+        if scale_method is not None:
+            scale_fp = os.path.join(root, f"kpst_hoi4d_{split}_{scale_method}_ScaleTraj.pkl")
+            if not os.path.exists(scale_fp):
+                raise FileNotFoundError(scale_fp)
+            with open(scale_fp, "rb") as fp:
+                scale_info = pickle.load(fp)
+            root_sstep = scale_info["sstep"]
+            root_scale = scale_info["scale"]
+            if len(root_sstep) != expected_len or len(root_scale) != expected_len:
+                raise ValueError(f"ScaleTraj cache length mismatch in {root} split={split}: "
+                                 f"metadata={expected_len}, sstep={len(root_sstep)}, scale={len(root_scale)}")
+            sstep_list.extend(root_sstep)
+            scale_list.extend(root_scale)
+
+    cache = {
+        "metadata": metadata,
+        "dtraj": dtraj_list,
+        "part": part_list,
+        "balance": balance_idx_list,
+        "data": data,
+        "clip_feats": np.concatenate(clip_feats, axis=0),
+    }
+    if load_normals:
+        cache["normal"] = normal_list
+    if scale_method is not None:
+        cache["sstep"] = sstep_list
+        cache["scale"] = scale_list
+    return cache
+
+
+@DATASETS.register_module()
+class KPST_HOI4D_MixedCache(KPST_HOI4D_Unit):
+    def __init__(self,
+                 data_root='datasets/HOI4D_KPST',
+                 processed_root='datasets/HOI4D_KPST_processed',
+                 split='train',
+                 choose_class=None,
+                 n_query=64,
+                 voxel_size=0.02,
+                 voxel_max=None,
+                 transform=None,
+                 variable=False,
+                 scale_method=None,
+                 unit_r=0.4,
+                 aug_cluster=[1.0, 0, 0],
+                 aug_hand_mask_probe=[1.0, 0.0, 0.0],
+                 aug_hand_mask_radius=0.1,
+                 eval_with_hand=False,
+                 balance_n_cluster=0,
+                 balance_temperature=1.0,
+                 ):
+        Dataset.__init__(self)
+        print(f"Eval_MODE: WITH_HAND={eval_with_hand}")
+        self.data_root = data_root
+        self.processed_root = processed_root
+        self.split = split
+        self.voxel_size = voxel_size
+        self.voxel_max = voxel_max
+        self.transform = transform
+        self.variable = variable
+        self.pipe_transform = PointsToTensor()
+        self.eval_with_hand = eval_with_hand
+
+        if np.abs(sum(aug_hand_mask_probe) - 1.0) > 1e-5:
+            raise ValueError(f"aug_cluster must sum to 1.0, but get {aug_hand_mask_probe}, sum={sum(aug_hand_mask_probe)}")
+        if np.abs(sum(aug_cluster) - 1.0) > 1e-5:
+            raise ValueError(f"aug_cluster must sum to 1.0, but get {aug_cluster}, sum={sum(aug_cluster)}")
+        self.aug_cluster = []
+        self.aug_hand_mask_probe = []
+        self.n_aug = 0
+        aug_acc, aug_mask_acc = 0, 0
+        for i in range(len(aug_cluster)):
+            aug_acc = aug_acc + aug_cluster[i]
+            aug_mask_acc = aug_mask_acc + aug_hand_mask_probe[i]
+            self.aug_cluster.append(aug_acc)
+            self.aug_hand_mask_probe.append(aug_mask_acc)
+            if aug_acc == 1.0 and aug_mask_acc == 1.0:
+                break
+        self.n_aug = len(self.aug_cluster)
+        self.aug_cluster = [0] + self.aug_cluster
+        self.aug_hand_mask_probe = [0] + self.aug_hand_mask_probe
+        self.aug_hand_mask_radius = aug_hand_mask_radius
+
+        if split not in ['train', 'val', 'test']:
+            raise ValueError(f"split must be in ['train', 'val', 'test'], but split = {split}")
+
+        self.choose_class = choose_class
+        self.n_query = n_query
+        self.balance_n_cluster = balance_n_cluster
+        self.balance_temperature = balance_temperature
+        self.unit_r = unit_r
+        self.scale_method = scale_method
+        if (scale_method is not None) and (scale_method not in ['TLN', 'TDN', 'SDN']):
+            raise ValueError(f"scale_method need to be in ['TLN', 'TDN', 'SDN'],"
+                             f"but get scale_method={scale_method}")
+
+        print(f"N-Query={self.n_query} for {self.split}")
+        cache = _load_mixed_cache_roots(
+            split, unit_r, voxel_size, voxel_max,
+            balance_n_cluster, balance_temperature,
+            scale_method, load_normals=True)
+
+        self.metadata = cache["metadata"]
+        self.dtraj_list = cache["dtraj"]
+        self.part_list = cache["part"]
+        self.balance_idx_list = cache["balance"]
+        self.data = cache["data"]
+        self.clip_feats = cache["clip_feats"]
+        self.normal_list = cache["normal"]
+        if self.scale_method is not None:
+            self.sstep_list = cache["sstep"]
+            self.scale_list = cache["scale"]
+
+        self.n_data = len(self.metadata)
+        self.traj_len = self.dtraj_list[0].shape[1]
+        self.num_points = self.data[0].shape[0]
+        logging.info("Loaded mixed cache split=%s with %d samples from %s",
+                     split, self.n_data, MIXED_CACHE_ROOTS)
+
+        n_less_query = sum(1 for part in self.part_list if part.shape[0] < self.n_query)
+        logging.warning(f"[Total: {self.n_data} samples], [Less-n_query: {n_less_query} samples]")
+
+        if self.choose_class is not None:
+            cc_list = self.choose_class
+            cc_list = ''.join(cc_list).split(',')
+            self.choose_class = [' '.join(c.split('_')) for c in cc_list]
+
+        pick_idx_list = []
+        class_idx_info = dict()
+        for i, meta in enumerate(self.metadata):
+            object_ = meta['object']
+            action_ = meta['action']
+            if (self.choose_class is None) or (object_ in self.choose_class):
+                if object_ not in class_idx_info:
+                    class_idx_info[object_] = {'idx': list(), 'action_idx': dict()}
+                if action_ not in class_idx_info[object_]['action_idx']:
+                    class_idx_info[object_]['action_idx'][action_] = list()
+                picked_idx = len(pick_idx_list)
+                class_idx_info[object_]['idx'].append(picked_idx)
+                class_idx_info[object_]['action_idx'][action_].append(picked_idx)
+                pick_idx_list.append(i)
+        self.class_idx_info = class_idx_info
+
+        def get_list_idx(l, idxs):
+            return [l[i] for i in idxs]
+
+        self.metadata = get_list_idx(self.metadata, pick_idx_list)
+        self.n_data = len(self.metadata)
+        self.data = get_list_idx(self.data, pick_idx_list)
+        self.part_list = get_list_idx(self.part_list, pick_idx_list)
+        self.dtraj_list = get_list_idx(self.dtraj_list, pick_idx_list)
+        self.clip_feats = get_list_idx(self.clip_feats, pick_idx_list)
+        self.balance_idx_list = get_list_idx(self.balance_idx_list, pick_idx_list)
+        self.normal_list = get_list_idx(self.normal_list, pick_idx_list)
+        if self.scale_method is not None:
+            self.sstep_list = get_list_idx(self.sstep_list, pick_idx_list)
+            self.scale_list = get_list_idx(self.scale_list, pick_idx_list)
+        print(f"Total n_sample_choose={self.n_data}.")

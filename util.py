@@ -3,6 +3,7 @@ import yaml
 import pdb
 import torch
 import numpy as np
+from contextlib import nullcontext
 from openpoints.utils import EasyConfig
 from yaml.constructor import SafeConstructor
 
@@ -12,6 +13,24 @@ def enable_fast_fp32():
     torch.backends.cudnn.allow_tf32 = True
     if hasattr(torch, "set_float32_matmul_precision"):
         torch.set_float32_matmul_precision("high")
+
+
+def cuda_autocast(enabled=True, device="cuda"):
+    if not enabled or not torch.cuda.is_available() or not str(device).startswith("cuda"):
+        return nullcontext()
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    return torch.autocast(device_type="cuda", dtype=dtype)
+
+
+def nearest_indices(dist, k):
+    dist = np.asarray(dist)
+    k = int(k)
+    if k <= 0:
+        return np.empty((0,), dtype=np.int64)
+    if dist.shape[0] <= k:
+        return np.arange(dist.shape[0], dtype=np.int64)
+    idx = np.argpartition(dist, k - 1)[:k]
+    return idx[np.argsort(dist[idx])]
 
 
 def load_pickle(pickle_file):

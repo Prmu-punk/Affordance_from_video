@@ -15,7 +15,14 @@ from transformers import CLIPTokenizer, CLIPModel
 from openpoints.dataset.data_util import crop_pc
 from openpoints.transforms import build_transforms_from_cfg
 from inference import load_model, get_prediction
-from util import enable_fast_fp32, save_pickle, load_pickle, load_easyconfig_from_yaml
+from util import (
+    cuda_autocast,
+    enable_fast_fp32,
+    load_easyconfig_from_yaml,
+    load_pickle,
+    nearest_indices,
+    save_pickle,
+)
 
 enable_fast_fp32()
 
@@ -92,6 +99,7 @@ class KPSTExecutor(object):
             "tokenizer": CLIPTokenizer.from_pretrained("openai/clip-vit-base-patch32"),
             "model": CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
         }
+        clip_model["model"].eval()
         self.clip_model = clip_model
         print("Finish Loading CLIP Model.")
 
@@ -141,7 +149,8 @@ class KPSTExecutor(object):
             desc = ' '.join(desc.split('_'))
             self.desc = desc
             inputs = self.clip_model['tokenizer'](desc, padding=True, return_tensors="pt")
-            text_features = self.clip_model['model'].get_text_features(**inputs)             # (1, 512)
+            with torch.inference_mode():
+                text_features = self.clip_model['model'].get_text_features(**inputs)         # (1, 512)
             text_features = text_features.detach().numpy().reshape(-1)                       # (512)
             self.desc_feat = text_features
             np.save(clip_open_safe_fp, self.desc_feat)
@@ -406,7 +415,7 @@ class KPSTExecutor(object):
         idx = dist < radius
         kps, dist = kps[idx], dist[idx]
         if kps.shape[0]> kps_max:
-            idx = np.argsort(dist)[:kps_max]
+            idx = nearest_indices(dist, kps_max)
             kps, dist = kps[idx], dist[idx]
 
         weights = 1 / (dist + self.args.weight_beta)
@@ -424,7 +433,6 @@ class KPSTExecutor(object):
         # pdb.set_trace()
         # data = {'pos': coord, 'x': feat, 'dtraj': qry_pos, 'text_feat': text_features}, Tensor
         pos, feat = data['pos'], data['x']                         
-        inference_num = 5
         feat = torch.concat([feat, pos], axis=-1)                     
         dtraj, text_feat = data['dtraj'], data['text_feat']                       # (Q, T=5, 3)        
         query_np = dtraj[:, 0, :]  
@@ -434,7 +442,14 @@ class KPSTExecutor(object):
         query = query_np.unsqueeze(0).to(self.device).float()               # (1, Q, 3)
         text_feat = text_feat.unsqueeze(0).to(self.device).float()          # (1, Ft)
 
-        traj_prediction = self.kpst_model.inference(pos, feat, text_feat, query, num_sample=inference_num).squeeze(0)   # (Q, M, T-1, 3)
+        with cuda_autocast(self.cfg.get("use_amp", True), self.device):
+            traj_prediction = self.kpst_model.inference(
+                pos,
+                feat,
+                text_feat,
+                query,
+                num_sample=inference_num,
+            ).squeeze(0)   # (Q, M, T-1, 3)
       
         traj_prediction = traj_prediction.transpose(0, 1)                     # (M, Q, T-1=3, 3)
         qry = query.unsqueeze(-2).expand(traj_prediction.shape[0], -1, -1, -1)   # (M, Q, 1, 3)

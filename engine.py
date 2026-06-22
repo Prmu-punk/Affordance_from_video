@@ -2,7 +2,7 @@ from tqdm import tqdm
 import numpy as np 
 import torch
 import pdb
-from openpoints.utils import AverageMeter
+from contextlib import nullcontext
 from torch.utils.data import DataLoader
 from torch.utils.data.sampler import SubsetRandomSampler
 from torch.profiler import ProfilerActivity, profile, record_function, schedule, tensorboard_trace_handler
@@ -155,6 +155,71 @@ def _finalize_scalar_dict(sums, counts):
         out[k] = avg.item() if torch.is_tensor(avg) else float(avg)
     return out
 
+
+def _amp_enabled(cfg, device):
+    return bool(getattr(cfg, "use_amp", False)) and device is not None and device.type == "cuda"
+
+
+def _amp_dtype(device):
+    if device is not None and device.type == "cuda" and torch.cuda.is_bf16_supported():
+        return torch.bfloat16
+    return torch.float16
+
+
+def _autocast(cfg, device):
+    if not _amp_enabled(cfg, device):
+        return nullcontext()
+    return torch.autocast(device_type="cuda", dtype=_amp_dtype(device))
+
+
+def _to_float_tensor(value, device):
+    if not torch.is_tensor(value):
+        return value
+    return value.to(device, non_blocking=True).float()
+
+
+def _prepare_batch(data, device):
+    pos = _to_float_tensor(data["pos"], device)
+    feat = _to_float_tensor(data["x"], device)
+    normal = _to_float_tensor(data.get("normal", data["pos"]), device)
+    text_feat = _to_float_tensor(data["text_feat"], device)
+    dtraj = _to_float_tensor(data["dtraj"], device)
+
+    pack = None
+    if "pack" in data:
+        pack = {
+            k: _to_float_tensor(v, device)
+            for k, v in data["pack"].items()
+        }
+
+    return {
+        "pos": pos,
+        "feat": torch.cat([feat, normal], dim=-1),
+        "text_feat": text_feat,
+        "dtraj": dtraj,
+        "pack": pack,
+    }
+
+
+def _optimizer_step(model, optimizer, scheduler, cfg, epoch, ema=None, scaler=None):
+    if cfg.get('grad_norm_clip') is not None and cfg.grad_norm_clip > 0.:
+        if scaler is not None and scaler.is_enabled():
+            scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_norm_clip, norm_type=2)
+
+    if scaler is not None and scaler.is_enabled():
+        scaler.step(optimizer)
+        scaler.update()
+    else:
+        optimizer.step()
+
+    if ema is not None:
+        ema.update()
+    model.zero_grad(set_to_none=True)
+    if not cfg.sched_on_epoch:
+        scheduler.step(epoch)
+
+
 def train_one_epoch(model, train_loader, optimizer, scheduler, epoch, cfg, ema=None, device=None, rank=0):
 
     loss_sums = None
@@ -188,56 +253,46 @@ def train_one_epoch(model, train_loader, optimizer, scheduler, epoch, cfg, ema=N
     if rank == 0:
         iterator = tqdm(iterator, total=len(train_loader))
 
-    num_iter = 0
+    amp_dtype = _amp_dtype(device)
+    scaler = torch.cuda.amp.GradScaler(enabled=_amp_enabled(cfg, device) and amp_dtype == torch.float16)
+
+    accum_iter = 0
     try:
         for idx, data in iterator:
             with _ProfileRange("train/data_to_device", profile_enabled, profile_sync_cuda):
-                # 搬到本进程对应 GPU
-                for key in list(data.keys()):
-                    if key == 'pack': 
-                        continue
-                    data[key] = data[key].to(device, non_blocking=True).float()
-                    
+                batch = _prepare_batch(data, device)
 
-                if 'pack' in data:
-                    for k in data['pack'].keys():
-                        data['pack'][k] = data['pack'][k].to(device, non_blocking=True).float()
-
-            num_iter += 1
-
+            accum_iter += 1
             with _ProfileRange("train/prepare_inputs", profile_enabled, profile_sync_cuda):
-                pos = data['pos']
-                feat = data['x']
-                normal = data['normal']
-                # feat = torch.concat([feat, pos], dim=-1)
-                feat = torch.concat([feat, normal], dim=-1)
-
-                text_feat = data['text_feat']
-                dtraj = data['dtraj']
+                pos = batch["pos"]
+                feat = batch["feat"]
+                text_feat = batch["text_feat"]
+                dtraj = batch["dtraj"]
 
             with _ProfileRange("train/forward", profile_enabled, profile_sync_cuda):
-                loss_pack = model(pos, feat, text_feat, dtraj, pack=data.get('pack', None))
+                with _autocast(cfg, device):
+                    loss_pack = model(pos, feat, text_feat, dtraj, pack=batch["pack"])
 
             loss_grad = loss_pack['loss']
             with _ProfileRange("train/backward", profile_enabled, profile_sync_cuda):
-                loss_grad.backward()
+                if scaler.is_enabled():
+                    scaler.scale(loss_grad).backward()
+                else:
+                    loss_grad.backward()
 
-            if num_iter == cfg.step_per_update:
+            if accum_iter == cfg.step_per_update:
                 with _ProfileRange("train/optimizer_step", profile_enabled, profile_sync_cuda):
-                    if cfg.get('grad_norm_clip') is not None and cfg.grad_norm_clip > 0.:
-                        torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_norm_clip, norm_type=2)
-                    num_iter = 0
-                    optimizer.step()
-                    if ema is not None:
-                        ema.update()
-                    model.zero_grad(set_to_none=True)
-                    if not cfg.sched_on_epoch:
-                        scheduler.step(epoch)
+                    _optimizer_step(model, optimizer, scheduler, cfg, epoch, ema=ema, scaler=scaler)
+                    accum_iter = 0
 
             loss_sums, loss_counts = _accumulate_scalar_dict(loss_sums, loss_counts, loss_pack)
 
             if prof is not None:
                 prof.step()
+
+        if accum_iter > 0:
+            with _ProfileRange("train/optimizer_step_tail", profile_enabled, profile_sync_cuda):
+                _optimizer_step(model, optimizer, scheduler, cfg, epoch, ema=ema, scaler=scaler)
     finally:
         if prof is not None:
             prof.__exit__(None, None, None)
@@ -260,96 +315,25 @@ def get_train_loss(model, train_loader, device=None, rank=0):
 
 
     for idx, data in iterator:
-        for key in list(data.keys()):
-            if key == 'pack': 
-                continue
-            data[key] = data[key].to(device, non_blocking=True).float()
-
-        if 'pack' in data:
-            for k in data['pack'].keys():
-                data['pack'][k] = data['pack'][k].to(device, non_blocking=True).float()
-
-        pos = data['pos']
-        feat = data['x']
-        feat = torch.concat([feat, pos], dim=-1)
-        text_feat = data['text_feat']
-        dtraj = data['dtraj']
-
-        loss_pack = model(pos, feat, text_feat, dtraj, pack=data.get('pack', None))
+        batch = _prepare_batch(data, device)
+        with _autocast(None, device):
+            loss_pack = model(
+                batch["pos"],
+                batch["feat"],
+                batch["text_feat"],
+                batch["dtraj"],
+                pack=batch["pack"],
+            )
 
         loss_sums, loss_counts = _accumulate_scalar_dict(loss_sums, loss_counts, loss_pack)
 
     return _finalize_scalar_dict(loss_sums, loss_counts)
 
 
-# @torch.no_grad()
-# def validate(model, val_loader, cfg, ema=None, method='min', subset=False, device=None, rank=0):
-
-#     if ema is not None:
-#         ema.store()
-#         ema.copy_to()
-
-#     ade_loss = AverageMeter()
-#     fde_loss = AverageMeter()
-
-#     if subset:
-#         subset_ratio = getattr(cfg, "val_subset_ratio", 0.1)
-#         subset_size  = getattr(cfg, "val_subset_size", None)
-#         subset_seed  = getattr(cfg, "val_subset_seed", 42)
-#         val_loader = build_val_subset_loader(
-#             val_loader, subset_ratio=subset_ratio, subset_size=subset_size, seed=subset_seed
-#         )
-
-#     model.eval()
-
-#     iterator = enumerate(val_loader)
-#     if rank == 0:
-#         iterator = tqdm(iterator, total=len(val_loader))
-
-#     for idx, data in iterator:
-#         for key in list(data.keys()):
-#             if key == 'pack': 
-#                 continue
-#             data[key] = data[key].to(device, non_blocking=True).float()
-
-#         if 'pack' in data:
-#             for k in data['pack'].keys():
-#                 data['pack'][k] = data['pack'][k].to(device, non_blocking=True).float()
-
-#         pos = data['pos']
-#         feat = data['x']
-#         feat = torch.concat([feat, pos], dim=-1)
-#         text_feat = data['text_feat']
-#         text_feat = data['text_feat'].to(device, non_blocking=True)
-
-#         dtraj = data['dtraj']
-#         query = dtraj[:, :, 0, :]
-#         target = dtraj[:, :, 1:, :]
-
-#         # inference
-#         if hasattr(model, 'inference'):
-#             traj_prediction = model.inference(pos, feat, text_feat, query, num_sample=cfg.inference_num)
-#         else:
-#             # DDP 下 model.inference 可能挂在 module 上
-#             m = model.module if hasattr(model, "module") else model
-#             traj_prediction = m.inference(pos, feat, text_feat, query, num_sample=cfg.inference_num)
-
-#         ade_stochastic, fde_stochastic = stochastic_eval(traj_prediction, target, method=method)
-
-#         ade_loss.update(ade_stochastic)
-#         fde_loss.update(fde_stochastic)
-
-#     if ema is not None:
-#         ema.restore()
-
-#     return ade_loss.avg, fde_loss.avg
-
 @torch.no_grad()
 def validate(model, val_loader, cfg, ema=None, method='min', subset=False, device=None, rank=0):
-    # 1) 统一拿到真正的 model（DDP 下）
     m = model.module if hasattr(model, "module") else model
 
-    # 2) 如果外面没传 device，就用模型所在 device（关键！）
     if device is None:
         device = next(m.parameters()).device
 
@@ -376,23 +360,19 @@ def validate(model, val_loader, cfg, ema=None, method='min', subset=False, devic
         iterator = tqdm(iterator, total=len(val_loader))
 
     for idx, data in iterator:
-        # ---- 3) 明确搬运关键张量（不要只靠循环）----
-        # 注意：如果某些 key 不是 Tensor，下面这种写法不会误伤
-        pos = data['pos'].to(device, non_blocking=True).float()
-        feat = data['x'].to(device, non_blocking=True).float()
-
-        normal = data['normal'].to(device, non_blocking=True).float()
-
-        text_feat = data['text_feat'].to(device, non_blocking=True).float()
-        dtraj = data['dtraj'].to(device, non_blocking=True).float()
-
-        feat = torch.cat([feat, normal], dim=-1)
-
-        query = dtraj[:, :, 0, :].contiguous()
-        target = dtraj[:, :, 1:, :].contiguous()
+        batch = _prepare_batch(data, device)
+        query = batch["dtraj"][:, :, 0, :].contiguous()
+        target = batch["dtraj"][:, :, 1:, :].contiguous()
 
         with torch.inference_mode():
-            traj_prediction = m.inference(pos, feat, text_feat, query, num_sample=cfg.inference_num)
+            with _autocast(cfg, device):
+                traj_prediction = m.inference(
+                    batch["pos"],
+                    batch["feat"],
+                    batch["text_feat"],
+                    query,
+                    num_sample=cfg.inference_num,
+                )
             ade_stochastic, fde_stochastic = stochastic_eval(traj_prediction, target, method=method)
 
             if ade_sum is None:
