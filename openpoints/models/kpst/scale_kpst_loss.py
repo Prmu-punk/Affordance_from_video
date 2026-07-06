@@ -43,8 +43,6 @@ class BaseKPST(nn.Module):
         else:
             self.decoder = None
 
-        # RGBXYZ for PointNeXt
-        self.query_embedding = torch.nn.Parameter(torch.randn(1, 1, 6), requires_grad=True)
         clip_dim = [512] + clip_align_args.hidden_dim + [clip_align_args.aligned_width]
         clip_module = nn.Sequential()
         for i in range(len(clip_dim)-1):
@@ -86,22 +84,60 @@ class BaseKPST(nn.Module):
 
 
 
+    @staticmethod
+    def _interpolate_query_features(pos, point_feat, query, k=3, eps=1e-8):
+        if pos.dim() != 3 or point_feat.dim() != 3 or query.dim() != 3:
+            raise ValueError(
+                f"Expected pos/point_feat/query to be 3D tensors, got "
+                f"{pos.shape}, {point_feat.shape}, {query.shape}"
+            )
+        if pos.shape[:2] != point_feat.shape[:2]:
+            raise ValueError(
+                f"Point features must align with scene points, got pos={pos.shape}, "
+                f"point_feat={point_feat.shape}"
+            )
+        if pos.shape[0] != query.shape[0] or pos.shape[-1] != query.shape[-1]:
+            raise ValueError(f"Query coordinates do not align with pos, got pos={pos.shape}, query={query.shape}")
+
+        k = min(int(k), pos.shape[1])
+        if k <= 0:
+            raise ValueError(f"Cannot interpolate query features from empty point cloud: pos={pos.shape}")
+
+        dist = torch.cdist(query.float(), pos.float(), p=2)
+        nn_dist, nn_idx = torch.topk(dist, k=k, dim=-1, largest=False, sorted=False)
+        weight = 1.0 / nn_dist.clamp_min(eps)
+        weight = weight / weight.sum(dim=-1, keepdim=True)
+
+        b, q, _ = nn_idx.shape
+        c = point_feat.shape[-1]
+        gather_idx = nn_idx.unsqueeze(-1).expand(b, q, k, c)
+        neighbor_feat = point_feat.unsqueeze(1).expand(-1, q, -1, -1).gather(2, gather_idx)
+        return (neighbor_feat * weight.to(point_feat.dtype).unsqueeze(-1)).sum(dim=2)
+
     def get_context(self, pos, feat, query, n_b, n_q, text_emb=None, return_all=False):
         # query: [B, Q, 3], T = 0
-        query_pos = torch.concat([pos, query], axis=-2)                                       # (B, N+Q, 3)
-        query_feat = torch.concat([feat, self.query_embedding.expand(n_b, n_q, -1)], axis=-2)  # (B, N+Q, 6)
+        query_pos = pos
+        query_feat = feat
         if self.clip_fusion in ['early', 'both']:
             text_context = text_emb.unsqueeze(1).expand(-1, query_feat.shape[1], -1)
             query_feat = torch.concat([query_feat, text_context], axis=-1)          # (B, N+Q, 6+F_aligned_dim)
 
         p, f = self.encoder({'pos': query_pos, 'x': query_feat.transpose(1, 2)})
         if self.decoder is not None:
-            f = self.decoder(p, f).squeeze(-1)   # (B, F, N+Q)
+            f = self.decoder(p, f).squeeze(-1)   # (B, F, N)
+        if f.shape[-1] != pos.shape[1]:
+            raise ValueError(
+                f"Decoded point features must have one feature per scene point, got "
+                f"features={f.shape}, pos={pos.shape}. Use a decoder that restores original point resolution."
+            )
+
+        point_feat = f.transpose(1, 2)            # (B, N, F)
+        query_feat = self._interpolate_query_features(pos, point_feat, query, k=3)
 
         if return_all is True:
-            return f.transpose(1, 2)                 # (B, N+Q, F)
+            return point_feat                        # (B, N, F)
         else: 
-            return f[:, :, -n_q:].transpose(1, 2)    # (B, Q, F)
+            return query_feat                        # (B, Q, F)
 
 
     def forward(self, pos, feat, text_feat, dtraj, pack=None):
@@ -659,6 +695,43 @@ class _SinusoidalTimeEmb(nn.Module):
         return emb
 
 
+def _modulate(x, shift, scale):
+    return x * (1 + scale.unsqueeze(1)) + shift.unsqueeze(1)
+
+
+class _AdaLNTransformerBlock(nn.Module):
+    def __init__(self, d_model: int, nhead: int, dropout: float = 0.0):
+        super().__init__()
+        self.norm1 = nn.LayerNorm(d_model, elementwise_affine=False)
+        self.attn = nn.MultiheadAttention(d_model, nhead, dropout=dropout, batch_first=True)
+        self.norm2 = nn.LayerNorm(d_model, elementwise_affine=False)
+        self.mlp = nn.Sequential(
+            nn.Linear(d_model, 4 * d_model),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(4 * d_model, d_model),
+            nn.Dropout(dropout),
+        )
+        self.adaLN_modulation = nn.Sequential(
+            nn.SiLU(),
+            nn.Linear(d_model, 6 * d_model),
+        )
+        nn.init.zeros_(self.adaLN_modulation[-1].weight)
+        nn.init.zeros_(self.adaLN_modulation[-1].bias)
+
+    def forward(self, x: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
+        shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = \
+            self.adaLN_modulation(cond).chunk(6, dim=-1)
+
+        attn_in = _modulate(self.norm1(x), shift_msa, scale_msa)
+        attn_out = self.attn(attn_in, attn_in, attn_in, need_weights=False)[0]
+        x = x + gate_msa.unsqueeze(1) * attn_out
+
+        mlp_in = _modulate(self.norm2(x), shift_mlp, scale_mlp)
+        x = x + gate_mlp.unsqueeze(1) * self.mlp(mlp_in)
+        return x
+
+
 
 class _CondEpsTransformerSStep(nn.Module):
     def __init__(
@@ -693,36 +766,36 @@ class _CondEpsTransformerSStep(nn.Module):
             nn.Linear(d_model, d_model),
         )
 
-        self.pos_emb = nn.Parameter(torch.zeros(1, 1 + traj_length, d_model))
+        self.pos_emb = nn.Parameter(torch.zeros(1, traj_length, d_model))
         nn.init.normal_(self.pos_emb, std=0.02)
 
-        enc_layer = nn.TransformerEncoderLayer(
-            d_model=d_model,
-            nhead=nhead,
-            dim_feedforward=4 * d_model,
-            dropout=dropout,
-            activation="gelu",
-            batch_first=True,   
-            norm_first=True,
-        )
-        self.encoder = nn.TransformerEncoder(enc_layer, num_layers=depth)
+        self.blocks = nn.ModuleList([
+            _AdaLNTransformerBlock(d_model=d_model, nhead=nhead, dropout=dropout)
+            for _ in range(depth)
+        ])
+        self.final_norm = nn.LayerNorm(d_model)
         self.step_out = nn.Linear(d_model, 3)
 
-    def _encode_chunked(self, tokens: torch.Tensor) -> torch.Tensor:
+    def _encode_chunked(self, tokens: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
         """
         tokens: (N, S, D)
+        cond: (N, D)
         """
         N = tokens.size(0)
         # 避免 N*nhead 触发 kernel grid 上限
         max_N = max(1, self.max_blocks // self.nhead)
 
         if N <= max_N:
-            return self.encoder(tokens)
+            for block in self.blocks:
+                tokens = block(tokens, cond)
+            return tokens
 
         outs = []
         # 可以把 max_N 调成 256/512 的倍数更利于吞吐
-        for chunk in tokens.split(max_N, dim=0):
-            outs.append(self.encoder(chunk))
+        for token_chunk, cond_chunk in zip(tokens.split(max_N, dim=0), cond.split(max_N, dim=0)):
+            for block in self.blocks:
+                token_chunk = block(token_chunk, cond_chunk)
+            outs.append(token_chunk)
         return torch.cat(outs, dim=0)
 
     def forward(self, x_t: torch.Tensor, t: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
@@ -730,17 +803,13 @@ class _CondEpsTransformerSStep(nn.Module):
         step_t = x_t.view(N, self.L, 3)                 # (N, L, 3)
 
         step_tok = self.step_in(step_t)                 # (N, L, d_model)
-        cond_tok = self.cond_in(cond).unsqueeze(1)      # (N, 1, d_model)
+        tokens = step_tok + self.pos_emb[:, :step_tok.size(1), :]
 
-        tokens = torch.cat([cond_tok, step_tok], dim=1) # (N, 1+L, d_model)
+        cond_emb = self.cond_in(cond) + self.t_proj(self.t_emb(t))  # (N, d_model)
+        h = self._encode_chunked(tokens, cond_emb)                  # (N, L, d_model)
+        h = self.final_norm(h)
 
-        time = self.t_proj(self.t_emb(t)).unsqueeze(1)  # (N, 1, d_model)
-        tokens = tokens + self.pos_emb[:, :tokens.size(1), :] + time
-
-        h = self._encode_chunked(tokens)                # (N, 1+L, d_model)
-
-        h_steps = h[:, 1:, :]                           # (N, L, d_model)
-        eps_steps = self.step_out(h_steps).reshape(N, self.L * 3)  # (N, L*3)
+        eps_steps = self.step_out(h).reshape(N, self.L * 3)         # (N, L*3)
         return eps_steps
 
     def forward_uniform_t(self, x_t: torch.Tensor, t: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
@@ -748,15 +817,14 @@ class _CondEpsTransformerSStep(nn.Module):
         step_t = x_t.view(N, self.L, 3)
 
         step_tok = self.step_in(step_t)
-        cond_tok = self.cond_in(cond).unsqueeze(1)
-        tokens = torch.cat([cond_tok, step_tok], dim=1)
+        tokens = step_tok + self.pos_emb[:, :step_tok.size(1), :]
 
-        time = self.t_proj(self.t_emb(t.reshape(1))).unsqueeze(1)
-        tokens = tokens + self.pos_emb[:, :tokens.size(1), :] + time
+        time = self.t_proj(self.t_emb(t.reshape(1)))
+        cond_emb = self.cond_in(cond) + time
 
-        h = self._encode_chunked(tokens)
-        h_steps = h[:, 1:, :]
-        return self.step_out(h_steps).reshape(N, self.L * 3)
+        h = self._encode_chunked(tokens, cond_emb)
+        h = self.final_norm(h)
+        return self.step_out(h).reshape(N, self.L * 3)
 
 
 
